@@ -23,26 +23,44 @@ def is_ascii_path(path: str) -> bool:
         return False
 
 
+def _is_writable_ascii_dir(path: str) -> bool:
+    if not path or not is_ascii_path(path):
+        return False
+    try:
+        os.makedirs(path, exist_ok=True)
+        with tempfile.TemporaryFile(dir=path):
+            pass
+        return True
+    except Exception:
+        return False
+
+
 def pick_safe_tmp_dir(output_dir: str) -> str:
-    abs_output_dir = os.path.abspath(output_dir) if output_dir else output_dir
-    drive, _ = os.path.splitdrive(abs_output_dir)
+    abs_output_dir = os.path.abspath(output_dir) if output_dir else ""
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
     candidates = []
+    if abs_output_dir:
+        candidates.append(abs_output_dir)
+    candidates.extend([
+        os.path.join(project_root, "_qqmusic_tmp"),
+        tempfile.gettempdir(),
+    ])
+
+    drive, _ = os.path.splitdrive(abs_output_dir)
     if drive:
         candidates.append(os.path.join(drive + os.sep, "_qqmusic_tmp"))
 
-    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-    candidates.append(os.path.join(project_root, "_qqmusic_tmp"))
-    candidates.append(tempfile.gettempdir())
-
+    seen = set()
     for candidate in candidates:
-        if not candidate or not is_ascii_path(candidate):
+        if not candidate:
             continue
-        try:
-            os.makedirs(candidate, exist_ok=True)
+        key = os.path.normcase(os.path.abspath(candidate))
+        if key in seen:
+            continue
+        seen.add(key)
+        if _is_writable_ascii_dir(candidate):
             return candidate
-        except Exception:
-            continue
 
     logger.warning("未找到可用的ASCII临时目录，回退到输出目录: %s", output_dir)
     return output_dir

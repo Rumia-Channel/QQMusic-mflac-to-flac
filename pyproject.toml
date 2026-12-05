@@ -1,0 +1,18 @@
+[project]
+name = "qqmusic-mflac-to-flac"
+version = "1.0.0"
+description = "Decrypt QQ Music encrypted audio files to playable formats"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "frida==17.6.2",
+    "mutagen==1.47.0",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.0",
+]
+
+[tool.uv]
+package = false

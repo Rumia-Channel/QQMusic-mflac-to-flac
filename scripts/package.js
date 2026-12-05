@@ -23,46 +23,24 @@ const venvDir = '.venv';
 const venvPython = isWindows 
     ? path.join(venvDir, 'Scripts', 'python.exe')
     : path.join(venvDir, 'bin', 'python');
-const venvPip = isWindows 
-    ? path.join(venvDir, 'Scripts', 'pip.exe')
-    : path.join(venvDir, 'bin', 'pip');
 
-// 检查虚拟环境是否存在
-function checkVenv() {
-    if (!fs.existsSync(venvDir)) {
-        console.error(`❌ 虚拟环境不存在: ${venvDir}`);
-        console.log('💡 请先创建虚拟环境: python -m venv .venv');
+// 使用 uv 同步依赖并准备虚拟环境
+function syncDependencies() {
+    console.log('📦 使用 uv 同步依赖...');
+    try {
+        execSync('uv sync --locked', { stdio: 'inherit' });
+    } catch (error) {
+        console.error('❌ uv sync 失败。请确认已安装 uv，并且 uv.lock 与 pyproject.toml 一致。');
         process.exit(1);
     }
-    
+
     if (!fs.existsSync(venvPython)) {
-        console.error(`❌ 虚拟环境Python不存在: ${venvPython}`);
+        console.error(`❌ 仮想環境Pythonが見つかりません: ${venvPython}`);
         process.exit(1);
     }
-    
+
     console.log(`✅ 使用虚拟环境: ${venvDir}`);
     return true;
-}
-
-// 在虚拟环境中执行命令
-function execInVenv(command, options = {}) {
-    const fullCommand = isWindows 
-        ? `"${venvPython}" -c "${command}"`
-        : `${venvPython} -c "${command}"`;
-    
-    return execSync(fullCommand, { 
-        stdio: 'inherit',
-        ...options 
-    });
-}
-
-// 在虚拟环境中运行脚本
-function runScriptInVenv(script, options = {}) {
-    const fullCommand = `"${venvPython}" ${script}`;
-    return execSync(fullCommand, { 
-        stdio: 'inherit',
-        ...options 
-    });
 }
 
 // 主构建函数
@@ -70,33 +48,10 @@ async function build() {
     console.log(`🚀 开始构建: ${APP_NAME} v${APP_VERSION}`);
     console.log(`📁 EXE名称: ${EXE_NAME}`);
     
-    // 1. 检查虚拟环境
-    checkVenv();
+    // 1. 使用 uv 同步虚拟环境和依赖
+    syncDependencies();
     
-    // 2. 安装/更新 PyInstaller
-    console.log('📦 检查 PyInstaller...');
-    try {
-        execInVenv('import pyinstaller');
-        console.log('✅ PyInstaller 已安装');
-    } catch (error) {
-        console.log('📦 安装 PyInstaller...');
-        const pipCmd = isWindows ? `"${venvPip}" install pyinstaller` : `${venvPip} install pyinstaller`;
-        execSync(pipCmd, { stdio: 'inherit' });
-    }
-    
-    // 3. 安装项目依赖
-    console.log('📦 安装项目依赖...');
-    if (fs.existsSync('requirements.txt')) {
-        const pipCmd = isWindows ? `"${venvPip}" install -r requirements.txt` : `${venvPip} install -r requirements.txt`;
-        execSync(pipCmd, { stdio: 'inherit' });
-    } else if (fs.existsSync('pyproject.toml')) {
-        const pipCmd = isWindows ? `"${venvPip}" install -e .` : `${venvPip} install -e .`;
-        execSync(pipCmd, { stdio: 'inherit' });
-    } else {
-        console.log('📝 未找到依赖文件，跳过依赖安装');
-    }
-    
-    // 4. 确定入口文件
+    // 2. 确定入口文件
     console.log('🔍 查找入口文件...');
     let entryFile = 'main.py';
     const possibleEntryFiles = ['main.py', 'app.py', 'run.py', 'gui.py'];
@@ -120,7 +75,7 @@ async function build() {
     
     console.log(`📄 使用入口文件: ${entryFile}`);
     
-    // 5. 清理旧的构建文件
+    // 3. 清理旧的构建文件
     console.log('🧹 清理旧构建文件...');
     if (fs.existsSync('build')) {
         fs.rmSync('build', { recursive: true });
@@ -132,34 +87,12 @@ async function build() {
         fs.unlinkSync(`${APP_NAME}.spec`);
     }
     
-    // 6. 使用 PyInstaller 打包
+    // 4. 使用 PyInstaller 打包
     console.log('🔨 使用 PyInstaller 打包...');
-    
-    // 检查 plugins 目录是否存在
-    const pluginsDir = 'plugins';
-    const pluginsExist = fs.existsSync(pluginsDir);
-    
+
     // 构建 PyInstaller 命令
-    let pyinstallerCmd = `"${venvPython}" -m PyInstaller --onedir --name "${APP_NAME}"`;
-    
-    // 添加 plugins 文件夹（如果存在）
-    if (pluginsExist) {
-        console.log(`📁 包含 plugins 目录: ${pluginsDir}`);
-        pyinstallerCmd += ` --add-data "${pluginsDir};plugins"`;
-    }
-    
-    // 添加其他必要资源
-    const additionalResources = ['./plugins'];
-    additionalResources.forEach(resource => {
-        if (fs.existsSync(resource)) {
-            if (fs.statSync(resource).isDirectory()) {
-                pyinstallerCmd += ` --add-data "${resource}/*;${resource}"`;
-            } else {
-                pyinstallerCmd += ` --add-data "${resource};."`;
-            }
-        }
-    });
-    
+    let pyinstallerCmd = `"${venvPython}" -m PyInstaller --onedir --name "${APP_NAME}" --python-option "X utf8"`;
+
     // 添加 hidden-imports 用于常见库
     // const hiddenImports = [
     //     'PyQt5.QtCore',
@@ -190,24 +123,19 @@ async function build() {
         process.exit(1);
     }
     
-    // 7. 检查输出文件
+    // 5. 检查输出文件
     const exePath = path.join(DIST_APP_DIR, EXE_NAME);
     if (!fs.existsSync(exePath)) {
         console.error(`❌ 错误: PyInstaller 输出文件不存在: ${exePath}`);
         process.exit(1);
     }
     
-    // 8. 验证 plugins 是否包含
-    if (pluginsExist) {
-        console.log('🔍 验证资源包含...');
-        // 可以在这里添加验证逻辑，比如检查exe大小等
-    }
-    
-    // 9. 创建发布包
+
+    // 6. 创建发布包
     console.log(`📦 创建发布压缩包: ${ZIP_NAME}`);
     await createReleasePackage(DIST_APP_DIR);
     
-    // 10. 完成
+    // 7. 完成
     console.log('✨ 构建完成！');
     console.log(`📁 输出目录: ${DIST_APP_DIR}`);
     console.log(`📦 发布包: ${path.join(RELEASE_DIR, ZIP_NAME)}`);

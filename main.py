@@ -6,6 +6,7 @@
 import argparse
 import logging
 import os
+import sys
 import time
 import webbrowser
 
@@ -25,6 +26,15 @@ from src.Infrastructure.local_config_repository import LocalConfigRepository
 
 
 logger = logging.getLogger("qqmusic_decrypt.main")
+
+
+def configure_stdio_encoding():
+    """Use UTF-8 stdio so mixed Chinese/Japanese text cannot crash on Windows code pages."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (AttributeError, OSError, ValueError):
+            pass
 
 
 def print_banner():
@@ -292,6 +302,7 @@ def command_line_mode(
 
 
 def main():
+    configure_stdio_encoding()
     app_logger = setup_logging("qqmusic_decrypt")
     config_path = get_plugins_config_path()
     app_logger.info("程序启动")

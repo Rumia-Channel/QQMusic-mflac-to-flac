@@ -1,6 +1,6 @@
 # QQ音乐解密工具 - 控制台版本
 
-![Python](https://img.shields.io/badge/Python-3.7%2B-blue)
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 ![GitHub stars](https://img.shields.io/github/stars/Acooldog/QQMusic-mflac-to-flac?style=social)
 
@@ -37,7 +37,7 @@
 - 推荐普通用户直接下载发行版 `QQMusic-mflac-to-flac.zip`
 - 解压后进入 `QQMusic-mflac-to-flac` 目录，直接运行 `QQMusic-mflac-to-flac.exe`
 - 相比手动输入 CLI 参数，直接调用 exe 交互模式更省事，且会自动保存路径配置
-- 开发者或脚本集成场景再使用 `python main.py` 命令行参数模式
+- 开发者或脚本集成场景再使用 `uv run python main.py` 命令行参数模式
 
 ## 功能特性
 
@@ -53,9 +53,9 @@
 
 ## 环境要求
 
-- Python 3.11.x
+- Python 3.11+
+- uv（用于管理 Python 环境和依赖）
 - QQ音乐客户端（Windows版本）必须处于运行状态
-- Frida工具包
 - （可选）FFmpeg：当目标格式与默认格式不一致时用于真实转码
 
 
@@ -74,35 +74,44 @@
    cd QQMusic-mflac-to-flac
    ```
 
-2. **安装依赖**
-   ```bash
-   pip install -r requirements.txt
+2. **安装 uv**
+   ```powershell
+   winget install --id=astral-sh.uv -e
+   ```
+   也可以使用 PowerShell 安装脚本：
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
    ```
 
-3. **启动 QQ 音乐**
+3. **安装依赖**
+   ```bash
+   uv sync
+   ```
+
+4. **启动 QQ 音乐**
    - 确保已安装 Windows 版 QQ 音乐客户端
    - 启动 QQ 音乐并登录账号
 
-4. **运行程序**
+5. **运行程序**
    ```bash
    # 发行版（推荐）
    # 解压 QQMusic-mflac-to-flac.zip 后，直接运行：
    QQMusic-mflac-to-flac\QQMusic-mflac-to-flac.exe
 
    # 源码交互式模式（推荐首次使用）
-   python main.py
+   uv run python main.py
 
    # 命令行模式
-   python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output"
+   uv run python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output"
 
    # 命令行 + 自定义输出格式
-   python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" --format-mflac mp3 --format-mgg ogg --format-mmp4 aac
+   uv run python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" --format-mflac mp3 --format-mgg ogg --format-mmp4 aac
 
    # 解密后删除原文件
-   python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" -d
+   uv run python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" -d
 
    # 循环监控模式（自动解密新下载的文件）
-   python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" -l
+   uv run python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" -l
    ```
 
 
@@ -121,7 +130,7 @@
    QQMusic-mflac-to-flac\QQMusic-mflac-to-flac.exe
 
    # 源码运行
-   python main.py
+   uv run python main.py
    ```
 
 3. **按照提示输入**
@@ -141,19 +150,19 @@
 
 ```bash
 # 基本用法
-python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output"
+uv run python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output"
 
 # 解密后删除原文件
-python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" -d
+uv run python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" -d
 
 # 循环监控模式（自动解密新下载的文件）
-python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" -l
+uv run python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" -l
 
 # 自定义输出格式
-python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" --format-mflac mp3 --format-mgg wav --format-mmp4 aac
+uv run python main.py -i "C:\Users\你的用户名\Music\VipSongsDownload" -o "output" --format-mflac mp3 --format-mgg wav --format-mmp4 aac
 
 # 查看帮助
-python main.py --help
+uv run python main.py --help
 ```
 
 ### 命令行参数说明
@@ -201,9 +210,10 @@ qqmusic_decrypt_python/
 │   │   └── MainWindow/
 │   │       └── MainWindow.py
 │   ├── Helper/            # 辅助工具
-│   ├── backupFuc/         # 备份功能
-│   └── upRequirements/    # 依赖更新工具
-├── requirements.txt       # Python依赖
+│   └── backupFuc/         # 备份功能
+├── pyproject.toml          # uv 项目与 Python 依赖配置
+├── uv.lock                 # uv 锁定依赖版本
+├── .python-version         # uv 默认使用的 Python 版本
 ├── plugins/               # 配置文件目录（自动创建）
 │   └── plugins.json       # 用户配置文件
 ├── README.md             # 说明文档
@@ -317,7 +327,7 @@ for file in qq_music_dir.glob("*.mflac"):
 - **严禁商用！仅供学习交流使用**
 - 解密后的音频文件仅限个人欣赏
 - 请尊重版权，支持正版音乐
-- 若输出目录包含中文，程序会把临时文件写入同盘符的 `_qqmusic_tmp`，再移动到目标路径
+- 输入输出路径包含中文或日文时，程序会使用可写入的 ASCII 临时目录中转解密结果，再移动到目标路径
 - 如需反馈问题，请优先附上当前运行目录下 `_log/<YYYY-M-D>/` 的对应日志文件
 - 不同版本的QQ音乐可能使用不同的DLL导出函数名
 
